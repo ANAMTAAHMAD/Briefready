@@ -80,6 +80,7 @@ button,button:hover{background:var(--gold);color:#fff8ec;border-color:#7a4a2b;bo
 <div class="grid">
 <section class="panel in"><h2>1. Paste client message</h2>
 <div class="row"><button data-ex="1">English sample</button><button data-ex="2">Hindi sample</button><button data-ex="0">Hinglish sample</button><button id="clear">Clear</button></div>
+<p id="demo" class="demo" hidden><b>Sample shown.</b> Click the box and paste your own message.</p>
 <textarea id="req" aria-label="Client request" placeholder="English, Hinglish or Hindi..."></textarea>
 <div class="row"><button class="main" id="go">⚡ Analyse request →</button></div>
 <p id="msg" role="status"></p></section>
@@ -95,7 +96,7 @@ button,button:hover{background:var(--gold);color:#fff8ec;border-color:#7a4a2b;bo
 <div class="row"><button id="re">Rebuild from review</button></div>
 <details><summary>Original request</summary><pre id="orig"></pre></details>
 </div></section></div>
-<p><small>Rule-based draft. Check it before sending.</small></p>
+<p><small>Rule-based, not AI: quotes come straight from your message, but new wording can be missed or mislabelled. Check the draft before sending.</small></p>
 <h2>What BriefReady does</h2><div class="feat"><div><b>📋 Paste and analyse</b><small>Drop in a client message and get a draft brief.</small></div><div><b>✅ Three clear labels</b><small>Confirmed, Unclear and Missing, each with a reason.</small></div><div><b>💬 Client’s own words</b><small>Quotes are checked against the original message.</small></div><div><b>⚠️ Conflict detection</b><small>Flags clashes such as 4 pages versus 6 pages.</small></div><div><b>🗣️ Hinglish and Hindi</b><small>Recognises common patterns, not every phrasing.</small></div><div><b>☑️ Checklist and questions</b><small>Deliverables, plus prioritised questions to ask.</small></div><div><b>✏️ Edit and copy</b><small>Change any point and copy the final brief.</small></div><div><b>🔒 Stays in your browser</b><small>Your text is not sent to an AI or stored.</small></div></div>
 </main><pre id="sheet"></pre>
 <script id="engine">
@@ -166,6 +167,9 @@ nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:spac
 [data-theme=dark] body{background:#1a120c}[data-theme=dark] html,html[data-theme=dark]{background:#1a120c}[data-theme=dark] .panel,[data-theme=dark] textarea,[data-theme=dark] input,[data-theme=dark] select,[data-theme=dark] .col,[data-theme=dark] .col .pt,[data-theme=dark] .feat div,[data-theme=dark] #sum span{background:#2a1d14}[data-theme=dark] h2,[data-theme=dark] blockquote,[data-theme=dark] mark:not(.hit){color:#f0c99a}
 nav a:not([href="#top"]){display:inline-block;border:1.5px solid var(--g);border-radius:99px;padding:.3rem 1rem;margin:.2rem .4rem .2rem 0;transition:background .2s,color .2s}nav a:not([href="#top"]):hover,nav a:not([href="#top"]):focus-visible{background:var(--gold);color:#fff8ec}
 @media print{nav{display:none}}
+nav #mode,nav #mode:hover{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-size:.8rem;padding:.3rem .8rem}nav #mode:hover{background:#7a4a2b1c;filter:none}
+.steps span{background:var(--card);border-radius:8px 8px 0 0;padding:.25rem 0}
+.demo{margin:0 0 .5rem;font-size:.85rem;color:var(--mute)}
 </style>
 <script>
 const WHY={"Deliverable":"It decides what gets built.","Page count":"It changes design and development effort.","Features":"Each feature adds scope.","Deadline":"It decides the schedule.","Budget":"It limits what can be included.","Content provider":"Work can stall without content.","Revisions":"It prevents endless changes.","Payment terms":"It protects your payment.","File format":"Wrong formats mean rework.","Design style":"A reference avoids redesigns."};
@@ -185,5 +189,10 @@ const nav=el("nav");nav.innerHTML='<div><a href="#top">BriefReady</a><a href="#r
 $("mode").onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"};
 const steps=el("div",{className:"steps"});steps.innerHTML="<span class=on>1. Paste</span><span>2. Review</span><span>3. Share</span>";document.querySelector("header").after(steps);
 const step=i=>[...steps.children].forEach((s,j)=>s.className=j===i?"on":"");$("go").addEventListener("click",()=>{if(P.length&&!$("out").hidden)step(1)});document.querySelectorAll("[data-ex]").forEach(b=>b.addEventListener("click",()=>step(1)));$("copy").addEventListener("click",()=>step(2));$("clear").addEventListener("click",()=>step(0));
+/* Show a worked sample on first load, without scrolling the page */
+let demo=true;const endDemo=()=>{demo=false;$("demo").hidden=true};
+$("req").value=EX[0];const jump=$("sum").scrollIntoView;$("sum").scrollIntoView=()=>{};run();$("sum").scrollIntoView=jump;step(1);$("demo").hidden=false;
+$("req").addEventListener("focus",()=>{if(demo)$("req").select()});$("req").addEventListener("input",endDemo);
+["go","clear"].forEach(id=>$(id).addEventListener("click",endDemo));document.querySelectorAll("[data-ex]").forEach(b=>b.addEventListener("click",endDemo));
 </script>
 </body></html>
