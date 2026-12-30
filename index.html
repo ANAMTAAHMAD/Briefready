@@ -148,7 +148,7 @@ $("list").replaceChildren(...P.filter(p=>p.label==="Confirmed"&&!/not wanted/.te
 if(!$("list").children.length)$("list").textContent="To be confirmed";
 $("qs").replaceChildren(...P.filter(p=>p.label!=="Confirmed").sort((a,b)=>rank[pr(a)]-rank[pr(b)]).map(p=>{const d=el("div",{className:"li"});d.append(el("span",{className:"pri "+pr(p),textContent:pr(p).toUpperCase()}),el("span",{textContent:p.q||"Please confirm: "+p.text}));return d}))}
 function draw(){const cards=P.map((p,i)=>{const box=el("div",{className:"pt "+p.label});const s=el("select",{ariaLabel:"Label"});["Confirmed","Unclear","Missing"].forEach(l=>s.add(new Option(l,l)));s.value=p.label;s.onchange=()=>{p.label=s.value;p.q="";draw();sync()};
-const inp=el("input",{value:p.text,ariaLabel:"Point"});inp.oninput=()=>{p.text=inp.value;p.q="";p.edited=true;sync()};const del=el("button",{textContent:"Remove"});del.onclick=()=>{P.splice(i,1);draw();sync()};
+const inp=el("textarea",{value:p.text,ariaLabel:"Point",rows:1});inp.oninput=()=>{p.text=inp.value;p.q="";p.edited=true;sync()};const del=el("button",{textContent:"Remove"});del.onclick=()=>{P.splice(i,1);draw();sync()};
 box.append(inp,...p.quotes.map(q=>el("blockquote",{textContent:"“"+q+"”"})),el("small",{textContent:p.reason}),s,del);return box});
 $("pts").replaceChildren(...[["Confirmed","✓ Confirmed"],["Unclear","⚠ Unclear and conflicts"],["Missing","? Missing decisions"]].map(([l,t])=>{const c=el("div",{className:"col "+l});c.append(el("h3",{textContent:t}),...cards.filter((_,i)=>P[i].label===l));return c}))}
 function run(){const t=$("req").value.trim();if(!t){$("msg").textContent="Paste a request first.";return}P=analyse(t);$("orig").textContent=t;$("out").hidden=false;$("msg").textContent=P.length+" points found. Review them below.";$("empty").hidden=true;draw();tally();side();build();$("sum").scrollIntoView?.({behavior:"smooth"})}
@@ -170,6 +170,8 @@ nav a:not([href="#top"]){display:inline-block;border:1.5px solid var(--g);border
 nav #mode,nav #mode:hover{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-size:.8rem;padding:.3rem .8rem}nav #mode:hover{background:#7a4a2b1c;filter:none}
 .steps span{background:var(--card);border-radius:8px 8px 0 0;padding:.25rem 0}
 .bub i{opacity:.35}
+.pt textarea{width:100%;min-height:0;resize:none;font-weight:700;padding:.35rem .5rem;line-height:1.4;field-sizing:content}
+.col .pt{padding-bottom:1rem}.pt blockquote{font-family:"Manrope",system-ui,sans-serif;font-style:normal}
 .demo{margin:0 0 .5rem;font-size:.85rem;color:var(--mute)}
 </style>
 <script>
@@ -177,7 +179,8 @@ const WHY={"Deliverable":"It decides what gets built.","Page count":"It changes 
 const src=el("div",{id:"src"}),meter=el("div",{id:"meter"});$("pts").before(meter,el("small",{textContent:"Tap a quote to see it in the client's message."}),src);
 const conf=p=>p.q===""&&p.edited?"Set by you":p.label==="Confirmed"?(p.quotes.length?(/negation|excluded/i.test(p.reason)?"High: clearly excluded":"High: direct match"):"Medium: edited"):p.label==="Unclear"?"Low: vague or conflicting":"None: not stated";
 function show(q){const t=$("orig").textContent,i=t.indexOf(q);src.replaceChildren(t.slice(0,i),el("mark",{className:"hit",textContent:q}),t.slice(i+q.length));src.scrollIntoView?.({block:"nearest",behavior:"smooth"})}
-const d0=draw;draw=function(){d0();src.textContent=$("orig").textContent;["Confirmed","Unclear","Missing"].forEach(l=>{const cards=document.querySelectorAll(".col."+l+" .pt");P.filter(p=>p.label===l).forEach((p,i)=>{const c=cards[i];c.querySelectorAll("blockquote").forEach(b=>{b.className="ev";b.tabIndex=0;b.onclick=b.onkeydown=()=>show(b.textContent.slice(1,-1))});
+const fit=()=>document.querySelectorAll(".pt textarea").forEach(t=>{t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"});addEventListener("resize",fit);$("pts").addEventListener("input",fit);
+const d0=draw;draw=function(){d0();requestAnimationFrame(fit);src.textContent=$("orig").textContent;["Confirmed","Unclear","Missing"].forEach(l=>{const cards=document.querySelectorAll(".col."+l+" .pt");P.filter(p=>p.label===l).forEach((p,i)=>{const c=cards[i];c.querySelectorAll("blockquote").forEach(b=>{b.className="ev";b.tabIndex=0;b.onclick=b.onkeydown=()=>show(b.textContent.slice(1,-1))});
 const a=el("select",{ariaLabel:"Client response"});["Client: not asked","Approved","Rejected","Needs clarification"].forEach(x=>a.add(new Option(x,x)));a.value=p.ok||"Client: not asked";a.onchange=()=>{p.ok=a.value;sync()};c.append(el("small",{textContent:"Rule match "+conf(p)}),a);
 if(p.label==="Unclear"&&UNITS.some(u=>u[0]===p.topic)){const nums=(p.text.split(":")[1]||"").match(/\d+/g)||[];if(nums.length>1){const row=el("div",{className:"row"});nums.forEach(v=>{const k=el("button",{textContent:"Pick "+v});k.onclick=()=>{Object.assign(p,{label:"Confirmed",text:p.topic+": "+v,reason:"Chosen by you after a conflict. Confirm with the client.",q:"",edited:true});draw();sync()};row.append(k)});c.append(row)}}})});
 const n=P.filter(p=>p.label==="Confirmed").length;meter.replaceChildren(el("b",{textContent:"Brief coverage: "+n+" of "+P.length+" points confirmed"}),el("progress",{max:P.length||1,value:n}))};
